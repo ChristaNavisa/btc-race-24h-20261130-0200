@@ -47,6 +47,10 @@ const BUY_DEN = 100n;
 // Max slippage vs the latest close, in bps (fill = next open + ~2 bps
 // slippage + ~16 bps own impact on a full-size buy, far inside this bound).
 const MAX_SLIPPAGE_BPS = 200;
+// Never open a new position in the last 30 bars of the 1,440-bar window:
+// a buy that late fills with almost no bars left to ride, and the forced
+// flatten at the last close would eat the round-trip cost for nothing.
+const NO_BUY_AFTER_SEQ = 1410;
 
 // Closes seen so far, oldest first, as raw price integers.
 const closes: bigint[] = [];
@@ -82,6 +86,7 @@ function onBatch(state: BarsState, batch: Batch): OrderInput[] {
   if (ret === null) return [];
 
   if (qty === 0n) {
+    if (state.seq > NO_BUY_AFTER_SEQ) return [];
     if (ret > ENTER_BPS && state.cash > 1000000n) {
       const spend = (state.cash * BUY_NUM) / BUY_DEN;
       return [{ side: 'buy', symbol: SYMBOL, notional_quote_units: spend, max_slippage_bps: MAX_SLIPPAGE_BPS }];
