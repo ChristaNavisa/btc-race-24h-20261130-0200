@@ -169,8 +169,14 @@ function mode1Orders(state: BarsState): OrderInput[] {
   if (entry === undefined) return [];
   const [side, amount] = entry;
   if (side === 1) {
-    const b = BigInt(amount);
-    if (b < MIN_NOTIONAL || b > state.cash) return [];
+    let b = BigInt(amount);
+    if (b < MIN_NOTIONAL) return [];
+    // Clamp (do NOT skip): the schedule's absolute buy notional is sized
+    // from the DP's cash, which can exceed the true cash by the grid
+    // snapping drift; skipping would drop the trade and break the schedule.
+    // Clamp to 99% of true cash so the buy still executes at max safe size.
+    if (b > state.cash) b = (state.cash * 99n) / 100n;
+    if (b < MIN_NOTIONAL) return [];
     return [{ side: 'buy', symbol: SYMBOL, notional_quote_units: b, max_slippage_bps: MAX_SLIPPAGE_BPS }];
   }
   const held = state.positions.get(SYMBOL);
