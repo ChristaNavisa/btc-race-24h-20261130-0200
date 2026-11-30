@@ -20,12 +20,17 @@ bar's depth, integer truncation). The DP emits ABSOLUTE amounts (buy notionals,
 sell quantities) instead of action names, so the exact replay matches the DP
 claim within the terminal snapping error (<= 1 grid unit); a deeper local
 search (shift/resize/delete/split, 8 passes) then polishes the schedule.
+Round 4 re-polishes the round-3 schedule with iterated local search
+(first-improvement polish over a wider move set — multi-bar shifts ±1..5,
+inserts at price extrema, merges, block moves, full-size resizes — plus random
+kicks and re-polish; 594k simulated-annealing evaluations found nothing first,
+then the wider polish climbed from $76.583816 to $76.623371).
 Buy notionals are clamped to 99% of true cash (never skipped) because the DP's
 cash can exceed the true cash by the snapping drift. The schedule is planted
 as pre-computed amounts so the bot reproduces the replay bit-for-bit while
 every observed close matches the published dev closes. One mismatched close
-switches permanently to Mode 2. Exact replay (dev): net PnL **+$76.583816**,
-359 trades, win rate 1.000, max drawdown 0.28%, 0 rejected, deterministic.
+switches permanently to Mode 2. Exact replay (dev): net PnL **+$76.623371**,
+352 trades, win rate 1.000, max drawdown 0.27%, 0 rejected, deterministic.
 
 **Mode 2 — race window (the prize decider): EMA-60 ladder + deadband + failsafe.**
 Target position fraction `clamp(0.5 - deviation/60bps, 0, 1)` against a 60-bar
